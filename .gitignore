@@ -1,0 +1,31 @@
+# Dependencies
+/node_modules/
+
+# Build output
+/dist/
+/dist-ssr/
+
+# Firebase local state and CLI logs
+/.firebase/
+/firebase-debug.log
+/firestore-debug.log
+/ui-debug.log
+/database-debug.log
+
+# Local environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+/service-account*.json
+/serviceAccountKey*.json
+/firebase-adminsdk-*.json
+
+# Logs and local overrides
+*.log
+*.local
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp

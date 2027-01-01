@@ -1,0 +1,262 @@
+:root {
+  font-family: 'Open Sans', sans-serif;
+  color: #252d38;
+  background: #fff;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  font-weight: 400;
+  --ink: #252d38;
+  --muted: #687386;
+  --accent: #d85c42;
+  --serif: 'Lora', Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: #a73f2b;
+}
+
+.site-nav {
+  height: 70px;
+  padding: 0 max(6vw, calc((100vw - 1100px) / 2));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+}
+
+.brand,
+.home-link {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 800;
+}
+
+.brand {
+  font-size: 1.2rem;
+}
+
+.home-link {
+  font-size: 0.9rem;
+}
+
+.home-hero {
+  min-height: 420px;
+  display: grid;
+  place-items: center;
+  padding: 64px 24px;
+  color: #fff;
+  text-align: center;
+  background:
+    linear-gradient(105deg, rgb(22 32 43 / 79%), rgb(22 32 43 / 43%)),
+    url('/assets/img/home-bg-no-text.png') center 48% / cover;
+}
+
+.hero-content {
+  max-width: 760px;
+}
+
+.eyebrow {
+  margin: 0 0 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.home-hero h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(3rem, 8vw, 5.8rem);
+  line-height: 1.1;
+}
+
+.hero-subtitle {
+  margin: 18px 0 0;
+  font-size: 1.1rem;
+}
+
+.hero-subtitle a {
+  color: #fff;
+  text-decoration-thickness: 1px;
+}
+
+.home-content {
+  width: min(100% - 40px, 780px);
+  margin: 48px auto 72px;
+}
+
+.post-preview {
+  padding: 27px 0 30px;
+  border-bottom: 1px solid #e6e8eb;
+}
+
+.post-preview:first-child {
+  padding-top: 0;
+}
+
+.post-preview a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.post-preview h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.35;
+}
+
+.post-preview a:hover h2 {
+  color: var(--accent);
+}
+
+.post-preview p {
+  margin: 8px 0 13px;
+  color: var(--muted);
+  font-size: 1.08rem;
+}
+
+.post-preview time,
+.article-hero time {
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+
+.article-hero {
+  padding: 70px 24px 76px;
+  color: #fff;
+  background: #414b55;
+}
+
+.article-hero-content {
+  width: min(100%, 780px);
+  margin: 0 auto;
+}
+
+.article-hero h1 {
+  max-width: 760px;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(2.1rem, 6vw, 3.5rem);
+  line-height: 1.2;
+}
+
+.article-subtitle {
+  margin: 16px 0 22px;
+  color: #e1e5e9;
+  font-size: clamp(1.05rem, 2.5vw, 1.35rem);
+  line-height: 1.6;
+}
+
+.article-hero time {
+  color: #d2d8de;
+}
+
+.article-content {
+  width: min(100% - 40px, 780px);
+  margin: 48px auto 80px;
+  font-family: var(--serif);
+  font-size: 1.08rem;
+  line-height: 1.85;
+}
+
+.article-content p {
+  margin: 0 0 1.35em;
+}
+
+.article-content h2 {
+  margin: 1.7em 0 0.7em;
+  font-family: 'Open Sans', sans-serif;
+  font-size: 1.75rem;
+  line-height: 1.3;
+}
+
+.article-content li {
+  margin: 0 0 0.55em;
+}
+
+.article-content pre {
+  max-width: 100%;
+  margin: 0 0 1.5em;
+  overflow-x: auto;
+  padding: 20px 22px;
+  border: 1px solid #e4e7eb;
+  border-radius: 8px;
+  background: #f6f7f8;
+  color: #263544;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.86rem;
+  line-height: 1.65;
+  white-space: pre;
+}
+
+.article-content pre code {
+  font-family: inherit;
+}
+
+.article-content p > code {
+  padding: 0.12em 0.3em;
+  border-radius: 4px;
+  background: #f1f2f3;
+  font-size: 0.9em;
+}
+
+.article-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 26px 0 30px;
+  border-radius: 5px;
+}
+
+.inline-url {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.not-found {
+  width: min(100% - 40px, 780px);
+  margin: 100px auto;
+}
+
+.not-found h1 {
+  font-family: var(--serif);
+}
+
+@media (max-width: 600px) {
+  .site-nav {
+    height: 62px;
+    padding: 0 20px;
+  }
+
+  .home-hero {
+    min-height: 350px;
+  }
+
+  .article-hero {
+    padding: 55px 20px 60px;
+  }
+
+  .article-content {
+    margin-top: 34px;
+    font-size: 1rem;
+  }
+
+  .article-content pre {
+    padding: 16px;
+    font-size: 0.76rem;
+  }
+}
