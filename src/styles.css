@@ -222,6 +222,40 @@ a:hover {
   border-radius: 5px;
 }
 
+.article-figure {
+  margin: 26px 0 30px;
+}
+
+.article-figure .article-image {
+  margin: 0;
+}
+
+.article-figure figcaption {
+  margin-top: 10px;
+  color: var(--muted);
+  font-family: 'Open Sans', sans-serif;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.article-intro {
+  display: flow-root;
+  margin-bottom: 1.5em;
+}
+
+.article-intro-image {
+  float: right;
+  width: 48%;
+  max-width: 390px;
+  margin: 0 0 1.25rem 1.5rem;
+}
+
+.article-intro-image .article-image {
+  aspect-ratio: 0.54;
+  object-fit: cover;
+  object-position: top;
+}
+
 .inline-url {
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -258,5 +292,16 @@ a:hover {
   .article-content pre {
     padding: 16px;
     font-size: 0.76rem;
+  }
+
+  .article-intro-image {
+    float: none;
+    width: 100%;
+    margin: 0 auto 24px;
+  }
+
+  .article-intro-image .article-image {
+    aspect-ratio: auto;
+    object-fit: initial;
   }
 }

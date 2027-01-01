@@ -6,3 +6,4 @@
 
 - [UI design and the role of data structure](https://code-aajkal.web.app/ui-design-and-data-structure.html): A brief overview of visualising user interfaces in terms of data.
 - [Build a webapp using react and host it over Firebase](https://code-aajkal.web.app/host-webapp-on-firebase.html): Development and deployment of a React web app using Firebase Hosting.
+- [Building Turtle's Journey with Canvas 2D, Web Audio and Emoji](https://code-aajkal.web.app/turtle-journey-canvas2d.html): How Canvas 2D, the Web Audio API and emoji bring a five-stage browser game to life without sprite sheets or a third-party game engine.

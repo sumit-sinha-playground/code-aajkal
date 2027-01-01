@@ -48,6 +48,19 @@
           "type": "image/png"
         }
       ]
+    },
+    {
+      "name": "Building Turtle's Journey with Canvas 2D, Web Audio and Emoji",
+      "short_name": "Turtle Journey",
+      "description": "How Canvas 2D, browser audio and emoji power a five-stage turtle adventure.",
+      "url": "/turtle-journey-canvas2d.html",
+      "icons": [
+        {
+          "src": "/assets/favicon-96x96.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }
