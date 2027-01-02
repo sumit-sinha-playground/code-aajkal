@@ -243,11 +243,28 @@ a:hover {
   margin-bottom: 1.5em;
 }
 
+.article-intro-with-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48%;
+  column-gap: 24px;
+  align-items: start;
+}
+
+.article-intro-copy h2 {
+  margin-top: 0.6em;
+}
+
 .article-intro-image {
   float: right;
   width: 48%;
   max-width: 390px;
   margin: 0 0 1.25rem 1.5rem;
+}
+
+.article-intro-with-heading .article-intro-image {
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
 
 .article-intro-image .article-image {
@@ -298,6 +315,10 @@ a:hover {
     float: none;
     width: 100%;
     margin: 0 auto 24px;
+  }
+
+  .article-intro-with-heading {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .article-intro-image .article-image {

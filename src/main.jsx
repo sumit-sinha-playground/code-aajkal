@@ -214,7 +214,7 @@ document.body.innerHTML = generateHTML(screen);`}</code></pre>
   );
 }
 
-function TurtleJourneyArticle() {
+function TurtleJourneyArticleLegacy() {
   return (
     <ArticleLayout
       title="Building Turtle's Journey with Canvas 2D, Web Audio and Emoji"
@@ -223,7 +223,24 @@ function TurtleJourneyArticle() {
       subtitle="A tiny ocean, a growing turtle, and a complete game loop built from browser-native tools."
       date="January 1, 2027"
     >
-      <section className="article-intro">
+      <section className="article-intro article-intro-with-heading">
+        <div className="article-intro-copy">
+          <p>
+            <a href="https://spiel-hub.web.app/games/turtle-journey" target="_blank" rel="noreferrer">
+              Play Turtle's Journey
+            </a>
+            {' '}before reading the implementation. This article builds a complete, smaller version
+            of the same idea: one canvas, plain JavaScript state, keyboard and pointer input,
+            Canvas 2D drawing, and browser-generated sound.
+          </p>
+          <h2>1. Create the page and the game state</h2>
+          <p>
+            Every game object starts as data. The player has a position and radius; collectibles and
+            hazards have positions; the stage has a goal. A value such as <code>invincible</code>
+            {' '}expresses a timer in seconds rather than a frame count, so the same rules work on fast
+            and slow devices.
+          </p>
+        </div>
         <figure className="article-figure article-intro-image">
           <img
             className="article-image"
@@ -243,21 +260,31 @@ function TurtleJourneyArticle() {
           third-party game engine.
         </p>
         <p>
-          The code is split into a few focused pieces: the{' '}
-          <a href="https://github.com/sumit-sinha-playground/pocket-arcade/blob/main/src/games/turtle-journey/engine.ts" target="_blank" rel="noreferrer">
-            game engine
-          </a>{' '}
-          owns state and rules, the{' '}
-          <a href="https://github.com/sumit-sinha-playground/pocket-arcade/blob/main/src/games/turtle-journey/renderer.ts" target="_blank" rel="noreferrer">
-            renderer
-          </a>{' '}
-          paints each frame, and the{' '}
-          <a href="https://github.com/sumit-sinha-playground/pocket-arcade/blob/main/src/games/turtle-journey/view.ts" target="_blank" rel="noreferrer">
-            view
-          </a>{' '}
-          wires controls, the HUD and sound together. That separation makes each animation
-          easier to reason about: the simulation decides what happened, and the renderer
-          decides how it looks.
+          The code is split into a few focused pieces: the game engine owns state and rules,
+          the renderer paints each frame, and the view wires controls, the HUD and sound
+          together. That separation makes each animation easier to reason about: the simulation
+          decides what happened, and the renderer decides how it looks.
+        </p>
+        <p>
+          Start with one HTML canvas and keep the game state in a plain JavaScript object.
+          The browser can then update that state, draw it, and repeat every frame.
+        </p>
+        <pre><code>{`<canvas id="game" width="390" height="680"></canvas>
+
+<script>
+  const canvas = document.querySelector('#game');
+  const ctx = canvas.getContext('2d');
+
+  const state = {
+    stage: 1,
+    player: { x: 195, y: 540, radius: 18, lives: 3, invincible: 0 },
+    collectibles: [],
+    particles: [],
+  };`}</code></pre>
+        <p>
+          Keeping mutable values in <code>state</code> makes the rules easier to follow.
+          <code>drawTurtle()</code> should never change game outcomes; it should only turn
+          the current state into pixels.
         </p>
         <h2>One animation loop, no fixed frame-rate promise</h2>
         <p>
@@ -287,6 +314,34 @@ function TurtleJourneyArticle() {
           capped at 2.5, so the shapes stay crisp on high-density screens without endlessly
           multiplying the number of pixels drawn.
         </p>
+        <p>
+          Build a small input object from keyboard and pointer events, then pass it to the
+          engine. This gives mouse, touch and keyboard controls the same movement interface.
+        </p>
+        <pre><code>{`const input = { left: false, right: false, up: false, down: false };
+
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowLeft') input.left = true;
+  if (event.key === 'ArrowRight') input.right = true;
+  if (event.key === 'ArrowUp') input.up = true;
+  if (event.key === 'ArrowDown') input.down = true;
+});
+
+window.addEventListener('keyup', (event) => {
+  if (event.key === 'ArrowLeft') input.left = false;
+  if (event.key === 'ArrowRight') input.right = false;
+  if (event.key === 'ArrowUp') input.up = false;
+  if (event.key === 'ArrowDown') input.down = false;
+});
+
+function stepGame(state, dt, input) {
+  const horizontal = Number(input.right) - Number(input.left);
+  const vertical = Number(input.down) - Number(input.up);
+  state.player.x += horizontal * 180 * dt;
+  state.player.y += vertical * 180 * dt;
+  state.player.x = Math.max(24, Math.min(366, state.player.x));
+  state.player.y = Math.max(24, Math.min(656, state.player.y));
+}`}</code></pre>
       </section>
 
       <h2>Drawing a turtle from paths and curves</h2>
@@ -295,9 +350,31 @@ function TurtleJourneyArticle() {
         paths, ellipses, gradients and strokes. For example, the turtle's shell starts as a
         simple ellipse:
       </p>
-      <pre><code>{`ctx.beginPath();
-ctx.ellipse(0, 0, 16, 19, 0, 0, Math.PI * 2);
-ctx.fill();`}</code></pre>
+      <pre><code>{`function drawTurtle(ctx, player, time) {
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.rotate(Math.sin(time * 3) * 0.08);
+
+  ctx.fillStyle = '#55b894';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, player.radius, player.radius * 1.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#2f7d69';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-player.radius * 0.7, -5);
+  ctx.quadraticCurveTo(0, 6, player.radius * 0.7, -5);
+  ctx.moveTo(0, -player.radius);
+  ctx.quadraticCurveTo(-4, 0, 0, player.radius);
+  ctx.stroke();
+
+  ctx.fillStyle = '#9bd9a4';
+  ctx.beginPath();
+  ctx.ellipse(player.radius * 0.9, 0, 9, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}`}</code></pre>
       <p>
         The renderer layers the shell, scute lines, head, eyes and flippers to make the complete
         character. A sine wave moves the flippers and gently tilts the turtle as it swims. The
@@ -320,6 +397,25 @@ const wobble = Math.sin(progress * Math.PI * 14) * wobbleIntensity;`}</code></pr
         A timer drives the entire sequence, so the crack, shell burst, sound and emergence stay
         in step with the animation loop. No sprite frames need to be downloaded or synchronized.
       </p>
+      <pre><code>{`function updateHatching(hatching, dt) {
+  hatching.elapsed += dt;
+  const progress = Math.min(1, hatching.elapsed / hatching.duration);
+  const cracked = progress >= 0.20;
+  const releasedFragments = progress >= 0.52;
+  const visibleScale = progress >= 0.65
+    ? 0.65 + 0.35 * Math.min(1, (progress - 0.65) / 0.35)
+    : 0;
+
+  if (cracked) drawCracks(ctx);
+  if (releasedFragments && !hatching.burstMade) {
+    spawnShellFragments(state.particles);
+    playTone(audioContext, 660, 0.12);
+    hatching.burstMade = true;
+  }
+
+  drawBabyTurtle(ctx, visibleScale);
+  return progress === 1;
+}`}</code></pre>
 
       <h2>Hits: blinking and bubbles, not a hit-triggered blur</h2>
       <p>
@@ -338,6 +434,27 @@ spawnPinkImpactBubbles(state, hitX, hitY, rng);`}</code></pre>
         backdrop blur behind menu overlays; the collision feedback itself is the blink, bubbles
         and sound.
       </p>
+      <pre><code>{`function overlapsCircle(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  const distance = Math.hypot(dx, dy);
+  return distance < a.radius + b.radius;
+}
+
+function updateCollisions(state) {
+  if (state.player.invincible > 0) return;
+
+  for (const hazard of state.hazards) {
+    if (overlapsCircle(state.player, hazard)) {
+      state.player.lives -= 1;
+      state.player.invincible = 1.6;
+      state.player.blinkVisible = false;
+      spawnPinkImpactBubbles(state.particles, hazard.x, hazard.y);
+      playTone(audioContext, 120, 0.18);
+      break;
+    }
+  }
+}`}</code></pre>
 
       <h2>Growth that the player can feel</h2>
       <p>
@@ -352,6 +469,33 @@ const radius = Math.min(26, 18 + growthSteps * 0.8);`}</code></pre>
         then coral shells. The turtle's size, the particles and the audio all reinforce progress
         without adding a new animation framework.
       </p>
+      <p>
+        Model each stage as a goal instead of writing a separate game. The engine only needs
+        the target, the collector and a transition flag; the renderer can draw each stage's
+        chosen collectible and background.
+      </p>
+      <pre><code>{`const stages = [
+  { name: 'Hatch', goal: 'survive', target: 25 },
+  { name: 'Grow', goal: 'bites', target: 50 },
+  { name: 'Pearls', goal: 'pearls', target: 12 },
+  { name: 'Heart current', goal: 'rings', target: 10 },
+  { name: 'Soulmate', goal: 'shells', target: 8 },
+];
+
+function updateProgress(state) {
+  const stage = stages[state.stage - 1];
+  if (stage.goal === 'bites' && state.bites >= stage.target) {
+    beginStageTransition(state);
+  } else if (stage.goal !== 'survive' && state.collected >= stage.target) {
+    beginStageTransition(state);
+  }
+}
+
+function beginStageTransition(state) {
+  state.transition = { elapsed: 0, duration: 2.2 };
+  state.hazards = [];
+  state.collectibles = [];
+}`}</code></pre>
 
       <h2>Stage transitions tell the story</h2>
       <p>
@@ -367,18 +511,77 @@ const radius = Math.min(26, 18 + growthSteps * 0.8);`}</code></pre>
         scales into view. In the finale, the soulmate sways inside a pulsing halo, and the
         reunion releases rising hearts.
       </p>
+      <pre><code>{`function updateTransition(state, dt) {
+  if (!state.transition) return;
+
+  state.transition.elapsed += dt;
+  const progress = Math.min(1, state.transition.elapsed / state.transition.duration);
+  state.player.x += (195 - state.player.x) * 3 * dt;
+  state.scrollSpeed = 120 + progress * 180;
+
+  if (progress === 1) {
+    state.stage = Math.min(5, state.stage + 1);
+    state.transition = null;
+    resetStage(state, stages[state.stage - 1]);
+  }
+}`}</code></pre>
+      <p>
+        The transition uses normal state fields rather than a separate animation library:
+        elapsed time controls the banner, wave and player movement. Once the timer reaches
+        one, reset the hazards and collectibles and advance the stage.
+      </p>
+      <pre><code>{`function drawBanner(ctx, title, progress) {
+  ctx.save();
+  ctx.globalAlpha = Math.sin(progress * Math.PI);
+  ctx.translate(195, 330);
+  ctx.scale(0.8 + progress * 0.2, 0.8 + progress * 0.2);
+  ctx.fillStyle = '#fff';
+  ctx.font = '700 28px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(title, 0, 0);
+  ctx.restore();
+}`}</code></pre>
 
       <h2>Sound and emoji are browser features, too</h2>
       <p>
-        There are no audio files. The{' '}
-        <a href="https://github.com/sumit-sinha-playground/pocket-arcade/blob/main/src/games/turtle-journey/audio.ts" target="_blank" rel="noreferrer">
-          audio module
-        </a>{' '}
-        builds notes with the browser's Web Audio API: oscillators generate the tones and gain
-        envelopes shape their volume. Each stage has a short melody, while hatching, collecting,
+        There are no audio files. The audio module builds notes with the browser's Web Audio API:
+        oscillators generate the tones and gain envelopes shape their volume. Each stage has a
+        short melody, while hatching, collecting,
         collisions and growth have distinct sound effects. Audio is unlocked after a click or
         key press because browsers generally require a user gesture before playing sound; music
         and effects can also be muted independently.
+      </p>
+      <pre><code>{`let audioContext;
+
+function unlockAudio() {
+  audioContext ??= new AudioContext();
+  if (audioContext.state === 'suspended') audioContext.resume();
+}
+
+function playTone(frequency, duration = 0.12) {
+  unlockAudio();
+
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  const now = audioContext.currentTime;
+
+  oscillator.type = 'triangle';
+  oscillator.frequency.setValueAtTime(frequency, now);
+  gain.gain.setValueAtTime(0.12, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  oscillator.connect(gain);
+  gain.connect(audioContext.destination);
+  oscillator.start(now);
+  oscillator.stop(now + duration);
+}
+
+window.addEventListener('pointerdown', unlockAudio, { once: true });
+window.addEventListener('keydown', unlockAudio, { once: true });`}</code></pre>
+      <p>
+        Call <code>playTone()</code> for a collectible, collision or stage event. A short
+        gain envelope prevents clicks, while changing the frequency gives each action a
+        distinct sound. Browsers require the unlock on a real user gesture, so the first
+        pointer or key event both creates and resumes the audio context.
       </p>
       <p>
         Emoji are used where text-based UI is a good fit: the turtle on the title card, stage
@@ -392,6 +595,401 @@ const radius = Math.min(26, 18 + growthSteps * 0.8);`}</code></pre>
         Turtle's Journey is a good example of how much atmosphere can come from a small set of
         browser APIs. Keep state separate from drawing, make motion depend on elapsed time, and
         use a few well-timed particles and sounds to give important moments weight.
+      </p>
+      <pre><code>{`let previousTime = performance.now();
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - previousTime) / 1000);
+  previousTime = now;
+
+  updateHatching(state.hatching, dt);
+  stepGame(state, dt, input);
+  updateCollisions(state);
+  updateProgress(state);
+  updateTransition(state, dt);
+  updateParticles(state.particles, dt);
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawBackground(ctx, state);
+  drawCollectibles(ctx, state.collectibles);
+  drawHazards(ctx, state.hazards);
+  drawTurtle(ctx, state.player, now / 1000);
+  drawParticles(ctx, state.particles);
+  drawHud(ctx, state);
+
+  requestAnimationFrame(frame);
+}
+
+unlockCanvasResolution(canvas);
+requestAnimationFrame(frame);`}</code></pre>
+      <p>
+        From this point, one small improvement can make the prototype feel complete: spawn
+        hazards and collectibles from an array of rules, increment <code>state.collected</code>
+        on overlap, and replace the demo positions with random or timed spawn rates. The
+        remaining stages can share the same loop, collision code and particle system; only
+        the goal and the drawn objects need to change.
+      </p>
+      <p>
+        <a href="https://spiel-hub.web.app/games/turtle-journey" target="_blank" rel="noreferrer">
+          Play Turtle's Journey on Spiel Hub →
+        </a>
+      </p>
+    </ArticleLayout>
+  );
+}
+
+function TurtleJourneyArticle() {
+  return (
+    <ArticleLayout
+      title="Building Turtle's Journey with Canvas 2D, Web Audio and Emoji"
+      pageTitle="Code Aajkal - Building Turtle's Journey with Canvas 2D"
+      description="Build a browser game with Canvas 2D, Web Audio and emoji using a state-update-render loop."
+      subtitle="A practical, self-contained example of Turtle's Journey architecture."
+      date="January 1, 2027"
+    >
+      <section className="article-intro article-intro-with-heading">
+        <div className="article-intro-copy">
+          <p>
+            <a href="https://spiel-hub.web.app/games/turtle-journey" target="_blank" rel="noreferrer">
+              Play Turtle's Journey
+            </a>
+            {' '}before reading the implementation. This article builds a complete, smaller version
+            of the same idea: one canvas, plain JavaScript state, keyboard and pointer input,
+            Canvas 2D drawing, and browser-generated sound.
+          </p>
+          <h2>1. Create the page and the game state</h2>
+          <p>
+            Every game object starts as data. The player has a position and radius; collectibles and
+            hazards have positions. The stage is also data, with a goal and a target. A value such
+            as <code>invincible</code> is a timer in seconds rather than a frame count.
+          </p>
+          <p>
+            Plain data keeps each rule easy to inspect. The update loop changes positions and timers,
+            while the renderer reads that state and draws shapes. This separation makes movement,
+            collisions, sound, and stage changes separate and predictable.
+          </p>
+        </div>
+        <figure className="article-figure article-intro-image">
+          <img
+            className="article-image"
+            src="/assets/img/turtle-journey-hatch.png"
+            alt="A hatchling turtle and a swooping bird during Turtle's Journey stage one"
+          />
+          <figcaption>
+            The complete effect comes from many small systems: state, drawing, timing and feedback.
+          </figcaption>
+        </figure>
+      </section>
+      <pre><code>{`<!doctype html>
+<canvas id="game" width="390" height="680"></canvas>
+
+<script>
+const canvas = document.querySelector('#game');
+const ctx = canvas.getContext('2d');
+
+const state = {
+  stage: 0,
+  score: 0,
+  elapsed: 0,
+  player: { x: 195, y: 540, radius: 18, lives: 3, invincible: 0 },
+  hazards: [],
+  collectibles: [],
+};
+
+const stages = [
+  { name: 'Hatch', goal: 'survive', target: 25 },
+  { name: 'Grow', goal: 'bites', target: 12 },
+  { name: 'Pearls', goal: 'pearls', target: 8 },
+  { name: 'Heart current', goal: 'rings', target: 6 },
+  { name: 'Soulmate', goal: 'shells', target: 5 },
+];
+</script>`}</code></pre>
+      <p>
+        The HTML and state are intentionally small. Later functions update objects in <code>state</code>
+        {' '}and drawing functions read it. The data never appears inside the canvas; the canvas is
+        only an output surface.
+      </p>
+
+      <h2>2. Read keyboard and pointer input</h2>
+      <p>
+        One input object keeps the update loop independent of the browser event source. Keyboard
+        movement fills it with booleans, while pointer movement stores a target position.
+      </p>
+      <pre><code>{`const input = { x: 0, y: 0, pointerX: null, pointerY: null };
+
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowLeft' || event.key === 'a') input.x = -1;
+  if (event.key === 'ArrowRight' || event.key === 'd') input.x = 1;
+  if (event.key === 'ArrowUp' || event.key === 'w') input.y = -1;
+  if (event.key === 'ArrowDown' || event.key === 's') input.y = 1;
+});
+
+window.addEventListener('keyup', (event) => {
+  if (['ArrowLeft', 'ArrowRight', 'a', 'd'].includes(event.key)) input.x = 0;
+  if (['ArrowUp', 'ArrowDown', 'w', 's'].includes(event.key)) input.y = 0;
+});
+
+canvas.addEventListener('pointermove', (event) => {
+  const rect = canvas.getBoundingClientRect();
+  input.pointerX = (event.clientX - rect.left) * 390 / rect.width;
+  input.pointerY = (event.clientY - rect.top) * 680 / rect.height;
+});
+
+canvas.addEventListener('pointerleave', () => {
+  input.pointerX = null;
+  input.pointerY = null;
+});`}</code></pre>
+
+      <h2>3. Update movement with elapsed time</h2>
+      <p>
+        An animation frame supplies a timestamp. Subtract the previous timestamp and convert it
+        to seconds. Multiplying movement and timers by <code>dt</code> prevents the player from
+        traveling farther on a 120 Hz display than on a 60 Hz display.
+      </p>
+      <pre><code>{`function updatePlayer(dt) {
+  const player = state.player;
+
+  if (input.pointerX !== null) {
+    player.x += (input.pointerX - player.x) * 8 * dt;
+    player.y += (input.pointerY - player.y) * 8 * dt;
+  } else {
+    player.x += input.x * 180 * dt;
+    player.y += input.y * 180 * dt;
+  }
+
+  player.x = Math.max(player.radius, Math.min(390 - player.radius, player.x));
+  player.y = Math.max(player.radius, Math.min(680 - player.radius, player.y));
+  player.invincible = Math.max(0, player.invincible - dt);
+}`}</code></pre>
+      <p>
+        The pointer branch wins while a pointer position exists. Clearing <code>pointerX</code>
+        and <code>pointerY</code> on pointer leave restores keyboard control.
+      </p>
+
+      <h2>4. Draw the turtle as shapes</h2>
+      <p>
+        A renderer starts with <code>save</code>, translates to the object's position, draws
+        its shapes, and restores the previous canvas state. Ellipses, curves and strokes make
+        the shell, head and flippers. They require no image files.
+      </p>
+      <pre><code>{`function drawTurtle(time) {
+  const player = state.player;
+  if (player.invincible > 0 && Math.floor(player.invincible * 10) % 2 === 0) return;
+
+  ctx.save();
+  ctx.translate(player.x, player.y);
+  ctx.rotate(Math.sin(time * 3) * 0.08);
+
+  ctx.fillStyle = '#55b894';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, player.radius, player.radius * 1.12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = '#2f7d69';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(-12, -4);
+  ctx.quadraticCurveTo(0, 7, 12, -4);
+  ctx.moveTo(0, -18);
+  ctx.quadraticCurveTo(-3, 0, 0, 18);
+  ctx.stroke();
+
+  ctx.fillStyle = '#9bd9a4';
+  ctx.beginPath();
+  ctx.ellipse(17, 0, 9, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}`}</code></pre>
+
+      <h2>5. Add spawning and collision detection</h2>
+      <p>
+        Hazards and collectibles can be represented by the same two properties: <code>x</code>,
+        <code>y</code> and <code>radius</code>. A circle test is cheap and readable. On a collision,
+        hazard contact costs one life and starts an invulnerability timer; collectible contact
+        increments the stage goal.
+      </p>
+      <pre><code>{`function circleHit(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y) < a.radius + b.radius;
+}
+
+function spawn(array, radius, y = -30) {
+  array.push({
+    x: 30 + Math.random() * 330,
+    y,
+    radius,
+  });
+}
+
+function updateObjects(dt) {
+  for (const hazard of state.hazards) hazard.y += 150 * dt;
+  for (const item of state.collectibles) item.y += 90 * dt;
+
+  for (const hazard of state.hazards) {
+    if (circleHit(state.player, hazard) && state.player.invincible === 0) {
+      state.player.lives--;
+      state.player.invincible = 1.6;
+      hazard.y = 700;
+    }
+  }
+
+  for (const item of state.collectibles) {
+    if (circleHit(state.player, item)) {
+      state.score++;
+      item.y = 700;
+    }
+  }
+
+  state.hazards = state.hazards.filter((item) => item.y < 710);
+  state.collectibles = state.collectibles.filter((item) => item.y < 710);
+}`}</code></pre>
+      <p>
+        Production code should also add edge conditions for an exhausted life and remove objects
+        from arrays immediately after use. This example keeps the core collision rule visible.
+      </p>
+
+      <h2>6. Move through the five stage goals</h2>
+      <p>
+        The stage data makes progression declarative. Stage one is time-based. The other stages
+        use <code>score</code> as their collection count. A stage transition pauses for 2.2 seconds,
+        clears objects and advances to the next stage.
+      </p>
+      <pre><code>{`let transition = null;
+
+function updateProgress(dt) {
+  const stage = stages[state.stage];
+
+  if (stage.goal === 'survive') {
+    state.elapsed += dt;
+    if (state.elapsed >= stage.target) transition = 2.2;
+  } else if (state.score >= stage.target) {
+    transition = 2.2;
+  }
+
+  if (transition !== null) {
+    transition -= dt;
+    if (transition <= 0) {
+      state.stage = Math.min(stages.length - 1, state.stage + 1);
+      state.score = 0;
+      state.elapsed = 0;
+      state.hazards = [];
+      state.collectibles = [];
+      transition = null;
+    }
+  }
+}`}</code></pre>
+      <p>
+        This is a deliberately compact example. A larger version can change each stage's
+        collectible, hazard, background and goal while preserving the same update and render loop.
+      </p>
+
+      <h2>7. Generate sound after a user gesture</h2>
+      <p>
+        <code>AudioContext</code> is created once, then short oscillators generate tones. Browsers
+        normally require a click or key press before sound can play, so unlock the context in the
+        first input event.
+      </p>
+      <pre><code>{`let audio;
+
+function unlockAudio() {
+  audio ??= new AudioContext();
+  if (audio.state === 'suspended') audio.resume();
+}
+
+function playTone(frequency, duration = 0.12) {
+  unlockAudio();
+
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+  const now = audio.currentTime;
+
+  oscillator.frequency.setValueAtTime(frequency, now);
+  gain.gain.setValueAtTime(0.12, now);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  oscillator.connect(gain);
+  gain.connect(audio.destination);
+  oscillator.start(now);
+  oscillator.stop(now + duration);
+}
+
+canvas.addEventListener('pointerdown', unlockAudio);
+window.addEventListener('keydown', unlockAudio);`}</code></pre>
+
+      <h2>8. Assemble the frame loop</h2>
+      <p>
+        The final loop has one ordering rule: update state, then clear and draw. The same order
+        makes hatching, movement, collision, transition and particle effects appear in sync.
+      </p>
+      <pre><code>{`let previousTime = performance.now();
+let hazardTimer = 0;
+let collectibleTimer = 0;
+
+function frame(now) {
+  const dt = Math.min(0.05, (now - previousTime) / 1000);
+  previousTime = now;
+
+  updatePlayer(dt);
+  updateObjects(dt);
+  updateProgress(dt);
+
+  hazardTimer += dt;
+  collectibleTimer += dt;
+  if (hazardTimer > 0.9) {
+    spawn(state.hazards, 16);
+    hazardTimer = 0;
+  }
+  if (collectibleTimer > 1.2) {
+    spawn(state.collectibles, 10);
+    collectibleTimer = 0;
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const gradient = ctx.createLinearGradient(0, 0, 0, 680);
+  gradient.addColorStop(0, '#72d8c5');
+  gradient.addColorStop(1, '#087e98');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 390, 680);
+
+  for (const item of state.hazards) {
+    ctx.fillStyle = '#6b5846';
+    ctx.beginPath();
+    ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const item of state.collectibles) {
+    ctx.fillStyle = '#ffe27a';
+    ctx.beginPath();
+    ctx.arc(item.x, item.y, item.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawTurtle(now / 1000);
+
+  ctx.fillStyle = '#fff';
+  ctx.font = '600 16px sans-serif';
+  ctx.fillText(stages[state.stage].name, 16, 30);
+  ctx.fillText('Lives: ' + state.player.lives, 16, 54);
+  ctx.fillText('Score: ' + state.score, 16, 78);
+
+  if (state.player.lives <= 0) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+    ctx.fillRect(0, 0, 390, 680);
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 32px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Try again', 195, 340);
+  } else {
+    requestAnimationFrame(frame);
+  }
+}
+
+requestAnimationFrame(frame);`}</code></pre>
+      <p>
+        This is enough for a working first implementation. Extend it by assigning each stage
+        a distinct spawn shape and speed, drawing separate particles for collection and impact,
+        and replacing the repeated circles with the egg, shell, bird and ocean shapes described
+        earlier. The architecture stays the same: update state, resolve interactions, then render
+        from that state.
       </p>
       <p>
         <a href="https://spiel-hub.web.app/games/turtle-journey" target="_blank" rel="noreferrer">
